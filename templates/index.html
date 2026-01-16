@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <title>Sistem Absensi</title>
+</head>
+<body>
+<div class="box">
+
+    {% if not role %}
+    <h2>Login Sistem Absensi</h2>
+    <form method="POST">
+        <input type="hidden" name="login">
+        <select name="role">
+            <option value="mahasiswa">Mahasiswa</option>
+            <option value="dosen">Dosen</option>
+        </select>
+        <input name="username" type="text" placeholder="Username">
+        <div class="password-box">
+            <input type="password" name="password" id="password" placeholder="Password" required>
+            <span class="toggle" onclick="toggle()">
+                <i class="fa-regular fa-eye" id="eyeOpen"></i>
+                <i class="fa-regular fa-eye-slash" id="eyeClosed" style="display:none"></i>
+            </span>
+        </div>
+        <br>
+        <button>Login</button>
+    </form>
+    {% if error %}
+    <script>
+        alert("{{ error }}");
+    </script>
+    {% endif %}
+    {% endif %}
+
+<!-- Dashboard Mahasiswa -->
+    {% if role == "mahasiswa" %}
+    <h2>Dashboard Mahasiswa</h2>
+        <p><b>{{ nama }}</b></p>
+    <div class="cards">
+        {% for kode, m in matkul_list.items() %}
+        <a href="/absen/{{ kode }}">
+            <div class="card">{{ m }}</div>
+        </a>
+        {% endfor %}
+    </div>
+    <a href="/logout"><button>Logout</button></a>
+    {% endif %}
+
+<!--form absensi-->
+    {% if role == "absen" %}
+    <h2>Absensi {{ matkul_list[kode] }}</h2>
+    <form method="POST" enctype="multipart/form-data">
+        <div class="file-input">
+            <input type="file" name="foto" id="foto" required>
+            <label for="foto" class="file-label">Pilih Foto</label>
+            <span class="file-text">masukkan foto bukti</span>
+        </div>
+        <button>Absen</button>
+    </form>
+    <p>{{ pesan }}</p>
+
+    <table>
+    <tr>
+        <th>Tanggal</th>
+        <th>Jam</th>
+        <th>Status</th>
+        <th>Foto Kehadiran</th>
+    </tr>
+    {% for r in data %}
+    <tr>
+        <td>{{ r.tanggal }}</td>
+        <td>{{ r.jam }}</td>
+        <td>{{ r.status }}</td>
+        <td><img src="/uploads/{{ r.foto }}"></td>
+    </tr>
+    {% endfor %}
+    </table>
+    <a href="/">⬅ Kembali</a>
+    {% endif %}
+
+<!-- Dashboard Dosen -->    
+    {% if role == "dosen" %}
+    <h2>Dashboard Dosen</h2>
+    <p><b>{{ nama }}</b></p>
+
+    {% for kode, data in rekap.items() %}
+    <h3>{{ matkul_list[kode] }}</h3>
+    <a href="/export/{{ kode }}"><button>Export Excel</button></a>
+    <table>
+        <tr>
+            <th>Mahasiswa</th>
+            <th>Hadir</th>
+            <th>Telat</th>
+            <th>Tidak Hadir</th>
+            <th>Foto</th>
+        </tr>
+        {% for mhs, d in data.items() %}
+        <tr>
+            <td>{{ mhs }}</td>
+            <td>{{ d.stat["Hadir"] }}</td>
+            <td>{{ d.stat["Telat"] }}</td>
+            <td>{{ d.stat["Tidak Hadir"] }}</td>
+            <td>
+                {% for r in d.records %}
+                    <div class="foto-record">
+                        <p>{{ r.tanggal }} {{ r.jam }} ({{ r.status }})</p>
+                        <img src="/uploads/{{ r.foto }}">
+                    </div>
+                {% endfor %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endfor %}
+        <a href="/logout"><button>Logout</button></a>
+    {% endif %}
+
+</div>
+
+<script>
+function toggle(){
+    const p = document.getElementById("password");
+    const open = document.getElementById("eyeOpen");
+    const closed = document.getElementById("eyeClosed");
+    if (!p) return;
+
+    if (p.type === "password") {
+        p.type = "text";
+        if (open) open.style.display = "none";
+        if (closed) closed.style.display = "inline";
+    
+    } else {
+        p.type = "password";
+        if (open) open.style.display = "inline";
+        if (closed) closed.style.display = "none";
+    }
+}
+
+// keyboard support: toggle when Enter or Space pressed while focused on toggle
+document.addEventListener('keydown', function(e){
+    const active = document.activeElement;
+    if (!active) return;
+    if (active.classList && active.classList.contains('toggle') && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        toggle();
+    }
+});
+</script>
+
+
+<script>
+// Tampilkan nama file yang dipilih, kembali ke placeholder bila tidak ada file
+document.addEventListener('DOMContentLoaded', function(){
+    const input = document.getElementById('foto');
+    const text = document.querySelector('.file-text');
+    if (!input || !text) return;
+    input.addEventListener('change', function(){
+        if (this.files && this.files.length) {
+            text.textContent = this.files[0].name;
+        } else {
+            text.textContent = 'masukkan foto bukti';
+        }
+    });
+});
+</script>
+
+</body>
+</html>
